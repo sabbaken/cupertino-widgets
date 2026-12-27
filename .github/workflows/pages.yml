@@ -29,12 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Reads the pnpm version from the `packageManager` field in package.json.
       - uses: pnpm/action-setup@v6
+        with:
+          version: latest-12
 
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          check-latest: true
           cache: pnpm
 
       - uses: actions/configure-pages@v6

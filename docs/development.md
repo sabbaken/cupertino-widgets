@@ -3,6 +3,9 @@
 How to work on the cards: the fast loop, the loop that proves it, and where everything
 lives. The [README](../README.md) is the shop window; this is the workshop behind it.
 
+Run `nvm install` and `pnpm self-update latest-12` to refresh your local tools to the
+latest Node.js 26 and pnpm 12 releases. GitHub Actions resolves both on every run.
+
 ```bash
 pnpm install
 pnpm dev          # the showcase at http://localhost:5173, no Home Assistant needed

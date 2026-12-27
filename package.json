@@ -11,9 +11,9 @@
   },
   "homepage": "https://github.com/sabbaken/cupertino-widgets",
   "bugs": "https://github.com/sabbaken/cupertino-widgets/issues",
-  "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": "^26.12.1"
+    "node": "26.x",
+    "pnpm": "12.x"
   },
   "scripts": {
     "dev": "vite",
