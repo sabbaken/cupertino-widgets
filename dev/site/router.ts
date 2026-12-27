@@ -1,5 +1,5 @@
 /**
- * Which widget the page is showing, kept in the URL fragment.
+ * Which page the showcase is showing, kept in the URL fragment.
  *
  * A fragment rather than a path, because the site is served as static files from a
  * subdirectory on GitHub Pages: there is no server to rewrite `/calendar` back onto
@@ -7,27 +7,19 @@
  * `#/calendar` costs nothing and survives both.
  */
 
-import { WIDGETS, widgetById, type Widget } from './catalog'
+import { widgetById, type Widget } from './catalog'
 
-export const hrefFor = (widget: Widget): string => `#/${widget.id}`
+export const hrefFor = (widget?: Widget): string => `#/${widget?.id ?? 'overview'}`
 
 const idFromHash = (): string => location.hash.replace(/^#\/?/, '').split('/')[0] ?? ''
 
-/**
- * The widget the URL is asking for.
- *
- * An unknown id falls back to the first widget rather than showing an error, and the
- * URL is corrected on the way: a stale link from an older build should land somewhere
- * sensible, not on a page explaining that it did not.
- */
-export function startRouter(onRoute: (widget: Widget) => void): void {
+/** Empty and stale links land on the overview. */
+export function startRouter(onRoute: (widget: Widget | undefined) => void): void {
   const resolve = (): void => {
     const wanted = idFromHash()
-    const widget = widgetById(wanted) ?? (WIDGETS[0] as Widget)
-    if (wanted !== widget.id) {
-      // `replaceState`, not a new entry: a corrected URL is not a place the visitor
-      // should have to press Back through.
-      history.replaceState(null, '', hrefFor(widget))
+    const widget = widgetById(wanted)
+    if (wanted && wanted !== 'overview' && !widget) {
+      history.replaceState(null, '', hrefFor())
     }
     onRoute(widget)
   }

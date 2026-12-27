@@ -150,6 +150,7 @@ export function syncStage(widget: Widget, args: Args, hass: HomeAssistant): void
   const fixture = widget.toFixture(args)
 
   for (const slot of slots.values()) {
+    if (slot.tag !== widget.tag) continue
     slot.card.hass = hass
 
     const config = { type: slot.tag, ...slot.config(props), ...fixture }

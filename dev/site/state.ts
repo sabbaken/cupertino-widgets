@@ -32,7 +32,7 @@ export type Theme = 'light' | 'dark'
 
 interface SiteState {
   theme: Theme
-  widget: Widget
+  widget: Widget | undefined
   /** Whether the Advanced section is open. Shut on arrival; see `views/canvas.ts`. */
   advanced: boolean
   /** The dashboard knobs, shared by every widget. */
@@ -83,7 +83,7 @@ const rememberTheme = (theme: Theme): void => {
 
 const state: SiteState = {
   theme: initialTheme(),
-  widget: WIDGETS[0] as Widget,
+  widget: undefined,
   advanced: false,
   env: seed(ENVIRONMENT),
   args: Object.fromEntries(
@@ -94,7 +94,7 @@ const state: SiteState = {
 
 export const site = (): Readonly<SiteState> => state
 
-export const currentArgs = (): Args => state.args[state.widget.id] ?? {}
+export const argsFor = (widget: Widget): Args => state.args[widget.id] ?? {}
 
 export const envArgs = (): Args => state.env
 
@@ -165,7 +165,7 @@ export function setTheme(theme: Theme): void {
   changed()
 }
 
-export function setWidget(widget: Widget): void {
+export function setWidget(widget: Widget | undefined): void {
   if (state.widget === widget) return
   state.widget = widget
   changed()
@@ -178,6 +178,7 @@ export function setAdvanced(open: boolean): void {
 }
 
 export function setArg(name: string, value: ArgValue): void {
+  if (!state.widget) return
   const args = (state.args[state.widget.id] ??= {})
   args[name] = value
   changed()

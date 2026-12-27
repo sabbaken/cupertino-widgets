@@ -1,16 +1,14 @@
 /**
  * The showcase site.
  *
- * Two audiences, one page. A visitor deciding whether to install this gets the previews
- * and the panel under them to change what the cards are showing, and nothing else to
- * read. Anyone working on a card opens **Advanced**, which is where the odd footprints
- * and the config editor live.
+ * The overview puts the widgets together on a dashboard. Each widget page gives its
+ * previews a settings panel and keeps the editor and extra footprints in Advanced.
  *
  * `pnpm dev` serves it. `pnpm build:site` builds the same page for GitHub Pages.
  */
 
 import { html, nothing, render, type TemplateResult } from 'lit'
-import { mdiWeatherNight, mdiWhiteBalanceSunny } from '@mdi/js'
+import { mdiViewDashboardOutline, mdiWeatherNight, mdiWhiteBalanceSunny } from '@mdi/js'
 
 import '../../src/index'
 import '../ha-theme.css'
@@ -22,12 +20,13 @@ import { advanced, previews } from './canvas'
 import { CARD_OPTIONS, ENVIRONMENT, PLANNED, WIDGETS, type Widget } from './catalog'
 import { configPanel, controlsPanel, type ControlBinding } from './inspector'
 import { ensureEditor, pushEditorHass, resetEditor } from './editor'
+import { overview } from './overview'
 import { icon } from './icon'
 import { hrefFor, startRouter } from './router'
 import { clearStage, syncStage } from './stage'
 import {
   changed,
-  currentArgs,
+  argsFor,
   envArgs,
   hass,
   onChange,
@@ -60,9 +59,9 @@ const LIBRARY = [
 
 // ---- Chrome ------------------------------------------------------------------------
 
-const sidebar = (current: Widget): TemplateResult => html`
+const sidebar = (current: Widget | undefined): TemplateResult => html`
   <aside class="sidebar">
-    <a class="brand" href=${hrefFor(WIDGETS[0] as Widget)}>
+    <a class="brand" href=${hrefFor()}>
       <span>Cupertino Widgets</span>
       <span class="brand-version">${VERSION}</span>
     </a>
@@ -70,6 +69,15 @@ const sidebar = (current: Widget): TemplateResult => html`
     <nav class="nav" aria-label="Widgets">
       <p class="nav-label">Widgets</p>
       <ul class="nav-list">
+        <li>
+          <a
+            class=${current ? 'nav-item' : 'nav-item is-current'}
+            href=${hrefFor()}
+            aria-current=${current ? nothing : 'page'}
+          >
+            ${icon(mdiViewDashboardOutline)}<span class="nav-name">Overview</span>
+          </a>
+        </li>
         ${WIDGETS.map(
           widget => html`
             <li>
@@ -113,13 +121,13 @@ const sidebar = (current: Widget): TemplateResult => html`
   </aside>
 `
 
-const header = (widget: Widget, theme: Theme): TemplateResult => {
+const header = (widget: Widget | undefined, theme: Theme): TemplateResult => {
   const dark = theme === 'dark'
   return html`
     <header class="header">
       <div class="header-title">
-        <h1>${widget.name}</h1>
-        <p>${widget.tagline}</p>
+        <h1>${widget?.name ?? 'Overview'}</h1>
+        <p>${widget?.tagline ?? 'Six widgets on one dashboard.'}</p>
       </div>
       <button
         type="button"
@@ -167,7 +175,7 @@ const inspector = (widget: Widget): TemplateResult => {
     // order only settles what comes first inside a group.
     ...[...widget.props, ...CARD_OPTIONS].map(control => ({
       control,
-      args: currentArgs(),
+      args: argsFor(widget),
       onInput: setArg,
     })),
     ...ENVIRONMENT.map(control => ({ control, args: envArgs(), onInput: setEnv })),
@@ -175,7 +183,7 @@ const inspector = (widget: Widget): TemplateResult => {
 
   return html`
     <aside class="inspector" aria-label="Widget settings">
-      ${configPanel(widget, currentArgs(), copied, copyConfig)} ${controlsPanel(bindings, hass())}
+      ${configPanel(widget, argsFor(widget), copied, copyConfig)} ${controlsPanel(bindings, hass())}
     </aside>
   `
 }
@@ -184,21 +192,24 @@ const inspector = (widget: Widget): TemplateResult => {
 
 const page = (): TemplateResult => {
   const state = site()
-  // Asked for only once the section is open, because a card is allowed to code-split its
-  // editor and a page that loaded it eagerly would never notice.
-  const panel = state.advanced ? ensureEditor(state.widget, hass(), changed) : undefined
+  const widget = state.widget
+  const panel = widget && state.advanced ? ensureEditor(widget, hass(), changed) : undefined
 
   return html`
-    <div class="site">
-      ${sidebar(state.widget)}
-      <div class="main">
-        ${header(state.widget, state.theme)}
-        <div class="canvas">
-          ${previews(state.widget, sectionWidth(), setDrag)}
-          ${advanced(state.widget, sectionWidth(), state.advanced, panel, setAdvanced)}
-        </div>
-      </div>
-      ${inspector(state.widget)}
+    <div class=${widget ? 'site' : 'site site-overview'}>
+      ${sidebar(widget)}
+      <main class="main">
+        ${header(widget, state.theme)}
+        ${
+          widget
+            ? html`<div class="canvas">
+                ${previews(widget, sectionWidth(), setDrag)}
+                ${advanced(widget, sectionWidth(), state.advanced, panel, setAdvanced)}
+              </div>`
+            : overview()
+        }
+      </main>
+      ${widget ? inspector(widget) : nothing}
     </div>
   `
 }
@@ -217,8 +228,12 @@ const draw = (): void => {
   // After the render, so a card created by this very pass is configured before its own
   // first update runs.
   const current = hass()
-  syncStage(state.widget, currentArgs(), current)
-  pushEditorHass(current)
+  if (state.widget) {
+    syncStage(state.widget, argsFor(state.widget), current)
+    pushEditorHass(current)
+  } else {
+    for (const widget of WIDGETS) syncStage(widget, argsFor(widget), current)
+  }
 }
 
 onChange(draw)
